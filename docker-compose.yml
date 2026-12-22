@@ -1,0 +1,32 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: cms
+    ports: ["3306:3306"]
+    volumes: ["mysql_data:/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  mongodb:
+    image: mongo:7
+    ports: ["27017:27017"]
+    volumes: ["mongo_data:/data/db"]
+  app:
+    build: .
+    depends_on:
+      mysql: {condition: service_healthy}
+      mongodb: {condition: service_started}
+    environment:
+      MYSQL_URL: jdbc:mysql://mysql:3306/cms?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      MYSQL_USER: root
+      MYSQL_PASSWORD: root
+      MONGODB_URI: mongodb://mongodb:27017/smartclinic
+      JWT_SECRET: ReplaceThisDevelopmentSecretWithAUniqueLongProductionSecret123456
+    ports: ["8080:8080"]
+volumes:
+  mysql_data:
+  mongo_data:

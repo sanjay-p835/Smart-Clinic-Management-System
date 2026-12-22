@@ -1,0 +1,8 @@
+package com.smartclinic.controller;
+import com.smartclinic.dto.ApiResponse;import com.smartclinic.model.Doctor;import com.smartclinic.service.*;import jakarta.validation.Valid;import org.springframework.http.*;import org.springframework.web.bind.annotation.*;import java.time.LocalDate;import java.util.*;
+@RestController @RequestMapping("/api/doctors") public class DoctorController {
+ private final DoctorService service;private final TokenService tokens;public DoctorController(DoctorService s,TokenService t){service=s;tokens=t;}
+ @GetMapping public ResponseEntity<ApiResponse> getDoctors(@RequestParam(required=false)String name,@RequestParam(required=false)String specialty,@RequestParam(required=false)String time){return ResponseEntity.ok(ApiResponse.ok("Doctors retrieved",service.search(name,specialty,time)));}
+ @GetMapping("/availability") public ResponseEntity<ApiResponse> availability(@RequestParam Long doctorId,@RequestParam String date,@RequestHeader("Authorization")String token){if(!tokens.validateToken(token))return ResponseEntity.status(401).body(ApiResponse.error("Invalid token"));return ResponseEntity.ok(ApiResponse.ok("Available time slots",service.getAvailableTimeSlots(doctorId,LocalDate.parse(date))));}
+ @PostMapping public ResponseEntity<ApiResponse> addDoctor(@Valid @RequestBody Doctor doctor,@RequestHeader("Authorization")String token){if(!tokens.validateToken(token)||!"ADMIN".equals(tokens.getRole(token)))return ResponseEntity.status(401).body(ApiResponse.error("Admin token required"));return ResponseEntity.status(201).body(ApiResponse.ok("Doctor created",service.create(doctor)));}
+}
